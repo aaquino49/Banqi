@@ -1,0 +1,9 @@
+{
+  "build": { "buildCommand": "npm ci --include=dev && npm run build" },
+  "deploy": {
+    "startCommand": "npm start",
+    "healthcheckPath": "/health",
+    "restartPolicyType": "ON_FAILURE",
+    "numReplicas": 1
+  }
+}

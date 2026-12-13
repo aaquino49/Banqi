@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Banqi · Chinese Dark Chess</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="land" aria-hidden="true"></div>
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <defs>
+        <radialGradient id="jade" cx="32%" cy="22%" r="85%">
+          <stop stop-color="#35665f" />
+          <stop offset=".85" stop-color="#123637" />
+          <stop offset=".94" stop-color="#254b46" />
+          <stop offset="1" stop-color="#102f2e" />
+        </radialGradient>
+        <radialGradient id="maple" cx="35%" cy="27%" r="80%">
+          <stop stop-color="#fff3ce" />
+          <stop offset=".8" stop-color="#ffdfa0" />
+          <stop offset=".95" stop-color="#eeb66c" />
+          <stop offset="1" stop-color="#ba7334" />
+        </radialGradient>
+      </defs>
+    </svg>
+    <header>
+      <a href="/" class="brand">‹ Banqi</a>
+      <button id="sound" aria-label="Sound">
+        <svg viewBox="0 0 24 24">
+          <path d="M11 4 5 9H2v6h3l6 5Z" />
+          <path class="waves" d="M15 8q4 4 0 8M18 4q8 8 0 16" />
+          <path class="silent" d="m16 9 6 6m0-6-6 6" />
+        </svg>
+      </button>
+      <button id="help">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" /></svg
+        >How to play
+      </button>
+    </header>
+    <main id="home" hidden>
+      <img src="./pieces.webp" alt="" class="emblem" />
+      <h1>Banqi<span lang="zh">暗棋</span></h1>
+      <div class="subtitle">Chinese Dark Chess</div>
+      <p>
+        Flip a piece. Discover your side.<br />Play a friend in a private room.
+      </p>
+      <button class="primary" id="new">
+        <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>New game
+      </button>
+      <button id="join">
+        <svg viewBox="0 0 24 24">
+          <path d="M11 4h9v16h-9M2 12h13m-5-5 5 5-5 5" /></svg
+        >Join with code
+      </button>
+      <a id="resume" hidden></a>
+    </main>
+    <main id="game" hidden>
+      <div id="bar"></div>
+      <div id="notice" role="status">Connecting…</div>
+      <div id="board" role="group" aria-label="Banqi board"></div>
+      <div id="tray"></div>
+      <div id="actions"></div>
+    </main>
+    <dialog aria-labelledby="heading">
+      <button id="close" aria-label="Close">×</button>
+      <div id="panel"></div>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
