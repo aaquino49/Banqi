@@ -15,6 +15,12 @@ import {
 
 type DB = { query: (sql: string, values?: any[]) => Promise<{ rows: any[] }> };
 export type ChatMessage = { seat: Seat; text: string; time: number };
+export type RoomSummary = {
+  code: string;
+  status: "waiting" | "playing" | "finished";
+  yourTurn: boolean;
+  lastMessage: number;
+};
 type Room = {
   code: string;
   tokens: [string, string | null];
@@ -109,6 +115,48 @@ export async function createApp(db: DB) {
   app.get("/r/:code", (_, res) =>
     res.sendFile(resolve("dist/public/index.html")),
   );
+  // Look up existing seats without joining a room or changing online presence.
+  app.post("/api/rooms/status", async (req, res) => {
+    const seats = req.body;
+    if (
+      !Array.isArray(seats) ||
+      seats.length > 16 ||
+      !seats.every(
+        (s) =>
+          typeof s?.code === "string" &&
+          /^[A-Z2-9]{6}$/.test(s.code) &&
+          typeof s.seatToken === "string" &&
+          /^[a-f0-9]{32}$/.test(s.seatToken),
+      )
+    ) {
+      res.sendStatus(400);
+      return;
+    }
+    const keys = new Map(seats.map((s) => [s.code, hash(s.seatToken)]));
+    const { rows } = await db.query(
+      "SELECT data FROM rooms WHERE code = ANY($1::text[])",
+      [[...keys.keys()]],
+    );
+    const summaries: RoomSummary[] = [];
+    for (const { data } of rows) {
+      const r: Room = data;
+      const seat = r.tokens.indexOf(keys.get(r.code)!);
+      if (seat < 0) continue;
+      const status = !r.tokens[1]
+        ? "waiting"
+        : r.game.result
+          ? "finished"
+          : "playing";
+      summaries.push({
+        code: r.code,
+        status,
+        yourTurn: status === "playing" && r.game.turn === seat,
+        lastMessage:
+          chats.get(r.code)?.findLast((m) => m.seat !== seat)?.time ?? 0,
+      });
+    }
+    res.set("Cache-Control", "no-store").json(summaries);
+  });
   app.post("/api/rooms", async (req, res) => {
     const { chainCaptures, noProgressLimit, repetition } = {
       ...defaults,

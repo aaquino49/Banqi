@@ -2,6 +2,7 @@ import { io } from "socket.io-client";
 import type { View } from "../server/app.js";
 import type { Move, Kind } from "../engine/game.js";
 import { cue } from "./audio.js";
+import { setupRooms } from "./rooms.js";
 import { setupChat } from "./chat.js";
 const el = (id: string) => document.getElementById(id)!;
 // Keep the saved game and wire identifiers compatible with existing rooms.
@@ -15,13 +16,13 @@ const kinds: Kind[] = [
   "soldier",
 ];
 const pieceName = (kind: Kind) => (kind === "advisor" ? "guard" : kind);
-const rank = (kind: Kind) => kinds.indexOf(kind) + 1;
+const rank = (kind: Kind) => kinds.length - kinds.indexOf(kind);
 const captures: Record<Kind, string> = {
-  general: "Takes ranks 1–6",
-  advisor: "Takes ranks 2–7",
-  elephant: "Takes ranks 3–7",
-  chariot: "Takes ranks 4–7",
-  horse: "Takes ranks 5–7",
+  general: "Takes ranks 2–7",
+  advisor: "Takes ranks 1–6",
+  elephant: "Takes ranks 1–5",
+  chariot: "Takes ranks 1–4",
+  horse: "Takes ranks 1–3",
   cannon: "Any rank by jumping one piece",
   soldier: "Takes ranks 1 and 7 only",
 };
@@ -45,9 +46,9 @@ el("help").onclick = () =>
     "How to play",
     `
 <p>The host flips first. That piece sets the host’s color. Take turns flipping any hidden piece or moving one of your own.</p>
-<p>Move one square horizontally or vertically. To capture, move onto a revealed enemy. A smaller number means a stronger piece. Cannons and soldiers have special rules.</p>
+<p>Move one square horizontally or vertically. To capture, move onto a revealed enemy. A larger number means a stronger piece. Cannons and soldiers have special rules.</p>
 <strong>Strongest to weakest</strong>
-<ol class="ranks">${kinds.map((k) => `<li><b>${pieceName(k)}</b> <span>${captures[k]}</span></li>`).join("")}</ol>
+<ol class="ranks" reversed>${kinds.map((k) => `<li><b>${pieceName(k)}</b> <span>${captures[k]}</span></li>`).join("")}</ol>
 <p>Dots show where you can move. Rings mark captures. English piece names appear by default. You can hide or show them during play.</p>
 <p><b>Soldiers</b> take only soldiers and generals. Generals cannot take soldiers.</p>
 <p><b>Cannons</b> capture any rank by jumping exactly one piece in a straight line. The screen can be hidden or revealed.</p>
@@ -101,14 +102,12 @@ el("join").onclick = () => {
     location.assign("/r/" + dialog.querySelector("input")!.value.toUpperCase());
   };
 };
+setupRooms(code, panel);
 if (!code) {
   el("home").hidden = false;
-  const last = localStorage.getItem("last");
-  if (last && /^[A-Z2-9]{6}$/.test(last)) {
-    const a = el("resume") as HTMLAnchorElement;
-    a.hidden = false;
-    a.href = "/r/" + last;
-    a.textContent = "Return to room " + last;
+  if (location.search === "?new") {
+    history.replaceState(null, "", "/");
+    el("new").click();
   }
 } else play();
 function play() {
@@ -118,7 +117,8 @@ function play() {
   let view: View | undefined,
     selected = -1,
     english = localStorage.getItem("english") !== "false";
-  setupChat(socket);
+  setupChat(socket, code);
+  document.title = code + " · Banqi";
   const chars = { red: "帥仕相俥傌炮兵", black: "將士象車馬砲卒" };
   socket.on("connect", () =>
     socket.emit("room:join", {
@@ -328,7 +328,7 @@ function play() {
     if (v.waiting) {
       const link = document.createElement("input");
       link.readOnly = true;
-      link.value = location.href;
+      link.value = location.origin + "/r/" + code;
       link.setAttribute("aria-label", "Invite link");
       el("actions").append(link);
       act(

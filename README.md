@@ -17,6 +17,10 @@ Local mode builds once and uses embedded PostgreSQL (PGlite) in the ignored `.lo
 
 ## Play
 
+To play another opponent while keeping your current game open, choose **My games → New game ↗**, create the room in the new tab, and share its invite link. **My games** lists rooms saved in this browser profile, whose turn it is, and any unread chat dots. Open Chat in a room to clear its dot.
+
+Piece numbers run from Soldier (1) to General (7). Soldiers can capture generals, and cannons can capture any rank by jumping exactly one piece.
+
 The creator flips first. On your turn, flip any hidden piece or select one of your revealed pieces. Dots mark empty destinations and rings mark captures. The rules dialog describes rank exceptions.
 
 - Default rooms use untimed turns, no chains, a draw after 50 consecutive quiet turns, and a draw on the third occurrence of a position with the same side to move.

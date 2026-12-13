@@ -26,13 +26,15 @@
     </svg>
     <header>
       <a href="/" class="brand">‹ Banqi</a>
+      <button id="games" hidden>My games</button>
       <button id="open-chat" popovertarget="chat" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M5 4h14q3 0 3 3v8q0 3-3 3h-9l-6 4v-4q-2 0-2-3V7q0-3 3-3Z M7 10h10M7 14h6"
           />
         </svg>
-        Chat <span id="unread" hidden></span>
+        Chat
+        <span id="unread" role="img" aria-label="Unread messages" hidden></span>
       </button>
       <button id="sound" aria-label="Sound">
         <svg viewBox="0 0 24 24">
@@ -41,10 +43,10 @@
           <path class="silent" d="m16 9 6 6m0-6-6 6" />
         </svg>
       </button>
-      <button id="help">
+      <button id="help" aria-label="How to play">
         <svg viewBox="0 0 24 24">
           <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" /></svg
-        >How to play
+        ><span>How to play</span>
       </button>
     </header>
     <aside id="chat" popover aria-label="Room chat">
@@ -90,7 +92,7 @@
           <path d="M11 4h9v16h-9M2 12h13m-5-5 5 5-5 5" /></svg
         >Join with code
       </button>
-      <a id="resume" hidden></a>
+      <button id="resume" hidden>My games</button>
     </main>
     <main id="game" hidden>
       <div id="bar"></div>

@@ -230,7 +230,10 @@ p {
 #join {
   box-shadow: 0 3px 8px #53381912;
 }
-#resume {
+#home #resume {
+  width: fit-content;
+  min-height: 44px;
+  border: 0;
   display: inline-block;
   margin-top: 16px;
   padding: 6px 10px;
@@ -673,16 +676,22 @@ dialog::backdrop {
 #open-chat {
   position: relative;
 }
+#unread,
+.room-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #e32c23;
+  box-shadow: 0 0 0 2px #fff8eb;
+  border-radius: 50%;
+}
 #unread {
   position: absolute;
-  right: -5px;
-  top: -6px;
-  min-width: 22px;
-  padding: 2px 5px;
-  background: var(--red);
-  color: white;
-  font-size: 13px;
-  border-radius: 20px;
+  right: 4px;
+  top: 4px;
+}
+.room-dot {
+  margin-left: 8px;
 }
 #chat {
   position: fixed;
@@ -800,5 +809,96 @@ dialog::backdrop {
   }
   .playing header button {
     font-size: 13px;
+  }
+}
+.room-controls,
+.room {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.room-controls > * {
+  flex: 1;
+  padding: 10px 5px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+.room-controls + p {
+  font-size: 14px;
+}
+.room {
+  border-top: 1px solid #80644540;
+  font-size: 14px;
+}
+.room > a {
+  display: block;
+  flex: 1;
+  text-decoration: none;
+  padding: 12px 0;
+}
+.room strong {
+  letter-spacing: 0.12em;
+  font-size: 16px;
+}
+.room a:hover strong {
+  text-decoration: underline;
+}
+.room small {
+  display: block;
+  font-size: 13px;
+  color: #50615c;
+}
+.room small.your-turn {
+  color: #116050;
+  font-weight: 700;
+}
+.room input {
+  width: 48%;
+}
+.room button {
+  padding: 8px 10px;
+}
+@media (max-width: 600px) {
+  .playing header {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .playing header button {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  .playing #help span {
+    display: none;
+  }
+  .playing #help svg {
+    display: block;
+  }
+  .playing #sound,
+  .playing #help {
+    padding: 0;
+    width: 44px;
+    flex-shrink: 0;
+  }
+  .playing .brand {
+    font-size: 23px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
+  #open-chat svg {
+    display: none;
+  }
+  .playing header button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .playing .brand {
+    font-size: 20px;
   }
 }

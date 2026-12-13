@@ -53,6 +53,31 @@ test("private room, turn validation, restart, rematch and archive", async () => 
     ).json();
     extra.emit("room:join", otherRoom);
     await receive(extra);
+    const summaries = async (seats: unknown[]) =>
+      (
+        await fetch(url + "/api/rooms/status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(seats),
+        })
+      ).json();
+    expect(await summaries([{ code, seatToken: otherRoom.seatToken }])).toEqual(
+      [],
+    );
+    expect(await summaries([{ code, seatToken }, otherRoom])).toEqual(
+      expect.arrayContaining([
+        { code, status: "playing", yourTurn: true, lastMessage: 0 },
+        {
+          code: otherRoom.code,
+          status: "waiting",
+          yourTurn: false,
+          lastMessage: 0,
+        },
+      ]),
+    );
+    const secondGuest = client();
+    secondGuest.emit("room:join", { code: otherRoom.code });
+    await receive(secondGuest);
     const leaked: unknown[] = [];
     extra.on("chat:message", (message) => leaked.push(message));
     const fromHost = receive(guest, "chat:message");
@@ -81,6 +106,26 @@ test("private room, turn validation, restart, rematch and archive", async () => 
     host.emit("game:move", flip);
     const state = await receive(guest);
     expect(state.board[0].faceUp).toBe(true);
+    expect(await summaries([{ code, seatToken }, otherRoom])).toEqual(
+      expect.arrayContaining([
+        {
+          code,
+          status: "playing",
+          yourTurn: false,
+          lastMessage: (await fromGuest).time,
+        },
+        {
+          code: otherRoom.code,
+          status: "playing",
+          yourTurn: true,
+          lastMessage: 0,
+        },
+      ]),
+    );
+    extra.emit("game:move", { ...flip, move: { type: "flip", at: 1 } });
+    const secondState = await receive(secondGuest);
+    expect(secondState.board[0]).toEqual({ faceUp: false });
+    expect(secondState.board[1].faceUp).toBe(true);
     expect(state.board[1]).toEqual({ faceUp: false });
     guest.emit("game:move", flip);
     expect((await receive(guest, "game:error")).code).toBe("STALE_TURN");

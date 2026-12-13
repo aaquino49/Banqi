@@ -2,7 +2,7 @@ import type { Socket } from "socket.io-client";
 import type { ChatMessage, View } from "../server/app.js";
 import type { Seat } from "../engine/game.js";
 
-export function setupChat(socket: Socket) {
+export function setupChat(socket: Socket, code: string) {
   const toggle = document.getElementById("open-chat")!;
   const panel = document.getElementById("chat")!;
   const unread = document.getElementById("unread")!;
@@ -13,9 +13,19 @@ export function setupChat(socket: Socket) {
   const send = form.querySelector("button")!;
   let seat: Seat,
     ready = false,
-    pending = false,
-    count = 0,
-    lastSeen = 0;
+    pending = false;
+  const readKey = "read:" + code;
+  let latest = 0;
+  function updateUnread() {
+    const reading = panel.matches(":popover-open") && !document.hidden;
+    const seen = Number(localStorage.getItem(readKey));
+    if (reading && latest > seen) localStorage.setItem(readKey, String(latest));
+    unread.hidden = reading || latest <= seen;
+  }
+  document.addEventListener("visibilitychange", updateUnread);
+  window.addEventListener("storage", (event) => {
+    if (event.key === readKey) updateUnread();
+  });
   let connected = false;
   function sync(error?: string) {
     send.disabled = !ready || pending || !input.value.trim();
@@ -45,25 +55,19 @@ export function setupChat(socket: Socket) {
     row.append(author, body);
     log.append(row);
     if (log.childElementCount > 50) log.firstElementChild!.remove();
-    if (panel.matches(":popover-open")) {
-      log.scrollTop = log.scrollHeight;
-      lastSeen = message.time;
-    } else if (!own && message.time > lastSeen) {
-      unread.hidden = false;
-      unread.textContent = String(++count);
-    }
+    if (!own) latest = Math.max(latest, message.time);
+    if (panel.matches(":popover-open")) log.scrollTop = log.scrollHeight;
+    updateUnread();
   }
   panel.addEventListener("toggle", () => {
     if (!panel.matches(":popover-open")) return;
-    count = 0;
-    unread.hidden = true;
-    lastSeen = Date.now();
+    updateUnread();
     log.scrollTop = log.scrollHeight;
     input.focus();
   });
   socket.on("room:joined", (data) => {
     seat = data.seat;
-    count = 0;
+    latest = 0;
     unread.hidden = true;
     log.replaceChildren();
     data.messages?.forEach(append);
