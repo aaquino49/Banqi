@@ -43,6 +43,38 @@ test("private room, turn validation, restart, rematch and archive", async () => 
     expect((await started).legal).toHaveLength(32);
     extra.emit("room:join", { code });
     expect((await receive(extra, "game:error")).code).toBe("ROOM_FULL");
+    const chat = (c: Socket, text: unknown) =>
+      c.timeout(2500).emitWithAck("chat:send", text);
+    expect(await chat(extra, "hello")).toMatch(/Join/);
+    for (const invalid of ["  ", "x".repeat(301), { seat: 1, text: "spoof" }])
+      expect(await chat(host, invalid)).toMatch(/message/);
+    const otherRoom = await (
+      await fetch(url + "/api/rooms", { method: "POST" })
+    ).json();
+    extra.emit("room:join", otherRoom);
+    await receive(extra);
+    const leaked: unknown[] = [];
+    extra.on("chat:message", (message) => leaked.push(message));
+    const fromHost = receive(guest, "chat:message");
+    const echo = receive(host, "chat:message");
+    expect(await chat(host, "  Hello <b>friend</b>  ")).toBeNull();
+    expect(await fromHost).toMatchObject({
+      seat: 0,
+      text: "Hello <b>friend</b>",
+    });
+    expect(await echo).toEqual(await fromHost);
+    const fromGuest = receive(host, "chat:message");
+    expect(await chat(guest, "Good luck!")).toBeNull();
+    expect(await fromGuest).toMatchObject({ seat: 1, text: "Good luck!" });
+    const reconnect = client();
+    reconnect.emit("room:join", { code, seatToken: guestToken });
+    expect((await receive(reconnect, "room:joined")).messages).toEqual([
+      await fromHost,
+      await fromGuest,
+    ]);
+    for (let i = 0; i < 4; i++) expect(await chat(host, "test")).toBeNull();
+    expect(await chat(host, "too fast")).toMatch(/wait/);
+    expect(leaked).toEqual([]);
     const flip = { move: { type: "flip", at: 0 }, turnIndex: 0, round: 1 };
     guest.emit("game:move", flip);
     expect((await receive(guest, "game:error")).code).toBe("NOT_YOUR_TURN");
@@ -60,7 +92,9 @@ test("private room, turn validation, restart, rematch and archive", async () => 
     const a = client(),
       b = client();
     b.emit("room:join", { code, seatToken: guestToken });
+    const afterRestart = receive(b, "room:joined");
     const restored = await receive(b);
+    expect((await afterRestart).messages).toEqual([]);
     expect(restored.board).toEqual(state.board);
     expect(restored.seat).toBe(1);
     a.emit("room:join", { code, seatToken });

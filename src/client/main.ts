@@ -2,7 +2,29 @@ import { io } from "socket.io-client";
 import type { View } from "../server/app.js";
 import type { Move, Kind } from "../engine/game.js";
 import { cue } from "./audio.js";
+import { setupChat } from "./chat.js";
 const el = (id: string) => document.getElementById(id)!;
+// Keep the saved game and wire identifiers compatible with existing rooms.
+const kinds: Kind[] = [
+  "general",
+  "advisor",
+  "elephant",
+  "chariot",
+  "horse",
+  "cannon",
+  "soldier",
+];
+const pieceName = (kind: Kind) => (kind === "advisor" ? "guard" : kind);
+const rank = (kind: Kind) => kinds.indexOf(kind) + 1;
+const captures: Record<Kind, string> = {
+  general: "Takes ranks 1–6",
+  advisor: "Takes ranks 2–7",
+  elephant: "Takes ranks 3–7",
+  chariot: "Takes ranks 4–7",
+  horse: "Takes ranks 5–7",
+  cannon: "Any rank by jumping one piece",
+  soldier: "Takes ranks 1 and 7 only",
+};
 
 const dialog = document.querySelector("dialog")!;
 const code = location.pathname.split("/")[2]?.toUpperCase();
@@ -23,9 +45,10 @@ el("help").onclick = () =>
     "How to play",
     `
 <p>The host flips first. That piece sets the host’s color. Take turns flipping any hidden piece or moving one of your own.</p>
-<p>Move one square horizontally or vertically. Take a revealed enemy of equal or lower rank by moving onto it.</p>
+<p>Move one square horizontally or vertically. To capture, move onto a revealed enemy. A smaller number means a stronger piece. Cannons and soldiers have special rules.</p>
 <strong>Strongest to weakest</strong>
-<p>General → Advisor → Elephant → Chariot → Horse → Cannon → Soldier</p><p>Dots show where you can move. Rings mark captures. English piece names appear by default. You can hide or show them during play.</p>
+<ol class="ranks">${kinds.map((k) => `<li><b>${pieceName(k)}</b> <span>${captures[k]}</span></li>`).join("")}</ol>
+<p>Dots show where you can move. Rings mark captures. English piece names appear by default. You can hide or show them during play.</p>
 <p><b>Soldiers</b> take only soldiers and generals. Generals cannot take soldiers.</p>
 <p><b>Cannons</b> capture any rank by jumping exactly one piece in a straight line. The screen can be hidden or revealed.</p>
 <p>Win by leaving your opponent without a legal turn. Losing a general doesn’t end the game. The loser opens the next game. After a draw, the opening player alternates.</p>`,
@@ -95,15 +118,7 @@ function play() {
   let view: View | undefined,
     selected = -1,
     english = localStorage.getItem("english") !== "false";
-  const kinds: Kind[] = [
-    "general",
-    "advisor",
-    "elephant",
-    "chariot",
-    "horse",
-    "cannon",
-    "soldier",
-  ];
+  setupChat(socket);
   const chars = { red: "帥仕相俥傌炮兵", black: "將士象車馬砲卒" };
   socket.on("connect", () =>
     socket.emit("room:join", {
@@ -239,7 +254,11 @@ function play() {
         i +
           1 +
           " " +
-          (!p ? "empty" : p.faceUp ? p.color + " " + p.kind : "hidden"),
+          (!p
+            ? "empty"
+            : p.faceUp
+              ? p.color + " " + pieceName(p.kind) + ", rank " + rank(p.kind)
+              : "hidden"),
       );
       if (p) {
         const glyph = p.faceUp ? chars[p.color][kinds.indexOf(p.kind)] : "";
@@ -257,9 +276,10 @@ function play() {
               "</text>" +
               (english
                 ? '<text x="50" y="76" font-family="Arial" font-size="13">' +
-                  p.kind +
+                  pieceName(p.kind) +
                   "</text>"
-                : "")
+                : "") +
+              `<g class="rank"><circle cx="89" cy="11" r="11"/><text x="89" y="17" font-size="17">${rank(p.kind)}</text></g>`
             : '<path fill="none" stroke="currentColor" stroke-width="2" d="M50 20 80 50 50 80 20 50Z M30 30H70V70H30Z M50 37 63 50 50 63 37 50Z M41 41H59V59H41Z"/>') +
           "</svg>";
       }
@@ -296,7 +316,10 @@ function play() {
           (v.captured[c]
             .slice()
             .sort((a, b) => kinds.indexOf(a) - kinds.indexOf(b))
-            .map((k) => chars[c][kinds.indexOf(k)])
+            .map(
+              (k) =>
+                `<span class="lost" title="${pieceName(k)} · rank ${rank(k)}">${chars[c][kinds.indexOf(k)]}<sup>${rank(k)}</sup></span>`,
+            )
             .join("") || "—") +
           "</span>",
       )

@@ -631,3 +631,174 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+#board .rank circle {
+  fill: currentColor;
+  stroke: #fff2ce;
+  stroke-width: 1.2;
+}
+#board .rank text {
+  fill: #fff8eb;
+  font-family: DM, sans-serif;
+  font-weight: 800;
+}
+.lost {
+  display: inline-block;
+  margin-inline: 1px;
+}
+.lost sup {
+  font-size: 0.7em;
+  font-weight: 700;
+}
+.ranks {
+  padding-left: 1.5em;
+  margin-block: 10px 18px;
+}
+.ranks li {
+  padding: 5px 0;
+  border-bottom: 1px solid #80644530;
+}
+.ranks li::marker {
+  color: var(--red);
+  font-weight: 700;
+}
+.ranks b {
+  display: inline-block;
+  min-width: 84px;
+  text-transform: capitalize;
+}
+.ranks span {
+  font-size: 14px;
+  color: #435655;
+}
+#open-chat {
+  position: relative;
+}
+#unread {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  min-width: 22px;
+  padding: 2px 5px;
+  background: var(--red);
+  color: white;
+  font-size: 13px;
+  border-radius: 20px;
+}
+#chat {
+  position: fixed;
+  inset: 70px 3vw auto auto;
+  margin: 0;
+  width: min(94vw, 360px);
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid #bba481;
+  background: #fff8ec;
+  color: var(--ink);
+  box-shadow: 0 14px 60px #0c252642;
+  max-height: calc(100dvh - 82px);
+}
+#chat > button {
+  float: right;
+  font-size: 24px;
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 44px;
+  margin: -6px;
+}
+#chat h2 {
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+#messages {
+  height: min(320px, 45dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid #80644544;
+  padding: 10px 4px;
+}
+#messages:empty:before {
+  content: "Say hello to your opponent.";
+  display: block;
+  text-align: center;
+  margin-top: 3em;
+  color: #51615d;
+}
+#messages > div {
+  width: fit-content;
+  max-width: 88%;
+  margin: 6px 0 10px;
+}
+#messages small {
+  font-size: 12px;
+  display: block;
+  color: #4f645f;
+  margin: 3px;
+}
+#messages > div > div {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f0e3cf;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#messages .mine {
+  margin-left: auto;
+}
+#messages .mine small {
+  text-align: right;
+}
+#messages .mine > div {
+  background: #174d47;
+  color: white;
+}
+#compose {
+  display: flex;
+  gap: 6px;
+}
+#compose input {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 10px;
+}
+#compose button {
+  width: auto;
+}
+#compose button:disabled {
+  opacity: 0.65;
+}
+#chat-status {
+  display: block;
+  font-size: 12px;
+  margin-top: 10px;
+  color: #495e59;
+}
+@media (max-width: 480px) {
+  .playing .brand {
+    font-size: 25px;
+    white-space: nowrap;
+  }
+  .playing header {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .playing header button {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  .playing #sound {
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .playing #help svg {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  #open-chat svg {
+    display: none;
+  }
+  .playing header button {
+    font-size: 13px;
+  }
+}

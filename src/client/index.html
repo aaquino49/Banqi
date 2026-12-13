@@ -26,6 +26,14 @@
     </svg>
     <header>
       <a href="/" class="brand">‹ Banqi</a>
+      <button id="open-chat" popovertarget="chat" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 4h14q3 0 3 3v8q0 3-3 3h-9l-6 4v-4q-2 0-2-3V7q0-3 3-3Z M7 10h10M7 14h6"
+          />
+        </svg>
+        Chat <span id="unread" hidden></span>
+      </button>
       <button id="sound" aria-label="Sound">
         <svg viewBox="0 0 24 24">
           <path d="M11 4 5 9H2v6h3l6 5Z" />
@@ -39,6 +47,34 @@
         >How to play
       </button>
     </header>
+    <aside id="chat" popover aria-label="Room chat">
+      <button
+        popovertarget="chat"
+        popovertargetaction="hide"
+        aria-label="Close chat"
+      >
+        ×
+      </button>
+      <h2>Room chat</h2>
+      <div
+        id="messages"
+        role="log"
+        aria-label="Messages"
+        aria-live="polite"
+      ></div>
+      <form id="compose">
+        <input
+          id="message"
+          aria-label="Message"
+          placeholder="Message your opponent"
+          maxlength="300"
+          autocomplete="off"
+          required
+        />
+        <button class="primary">Send</button>
+      </form>
+      <small id="chat-status" role="status"></small>
+    </aside>
     <main id="home" hidden>
       <img src="./pieces.webp" alt="" class="emblem" />
       <h1>Banqi<span lang="zh">暗棋</span></h1>

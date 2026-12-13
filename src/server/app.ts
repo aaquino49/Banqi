@@ -14,6 +14,7 @@ import {
 } from "../engine/game.js";
 
 type DB = { query: (sql: string, values?: any[]) => Promise<{ rows: any[] }> };
+export type ChatMessage = { seat: Seat; text: string; time: number };
 type Room = {
   code: string;
   tokens: [string, string | null];
@@ -36,6 +37,8 @@ export async function createApp(db: DB) {
     http = createServer(app),
     io = new Server(http, { maxHttpBufferSize: 4096 });
   const live = new Map<string, Room>();
+  // Chat is temporary and never enters saved game state or move history.
+  const chats = new Map<string, ChatMessage[]>();
   const hours = Number(process.env.ROOM_IDLE_HOURS ?? 48);
   if (!Number.isFinite(hours) || hours <= 0)
     throw Error("Invalid ROOM_IDLE_HOURS");
@@ -85,8 +88,10 @@ export async function createApp(db: DB) {
   }
   const cleanup = setInterval(() => {
     for (const code of live.keys())
-      if (!present(code, 0) && !present(code, 1) && !queues.has(code))
+      if (!present(code, 0) && !present(code, 1) && !queues.has(code)) {
         live.delete(code);
+        chats.delete(code);
+      }
     db.query(
       "DELETE FROM rooms WHERE last_activity<now()-$1 * interval '1 hour' AND code <> ALL($2::text[]) AND NOT EXISTS(SELECT 1 FROM games WHERE games.code=rooms.code)",
       [hours, [...live.keys()]],
@@ -195,6 +200,7 @@ export async function createApp(db: DB) {
             seat,
             seatToken: raw,
             settings: r.game.settings,
+            messages: chats.get(code) ?? [],
           });
           send(r);
         });
@@ -207,6 +213,26 @@ export async function createApp(db: DB) {
     socket.on("disconnect", () => {
       const r = live.get(code);
       if (r) send(r);
+    });
+    socket.on("chat:send", (input: unknown, reply: unknown) => {
+      if (typeof reply !== "function") return;
+      if (!code || !live.get(code)?.tokens[1])
+        return reply("Join a two-player room first.");
+      if (typeof input !== "string" || !input.trim() || input.length > 300)
+        return reply("Enter a message of up to 300 characters.");
+      const messages = chats.get(code) ?? [];
+      const time = Date.now();
+      if (
+        messages.filter((m) => m.seat === seat && time - m.time < 5000)
+          .length >= 5
+      )
+        return reply("Please wait a few seconds before sending again.");
+      const message = { seat, text: input.trim(), time };
+      messages.push(message);
+      if (messages.length > 50) messages.shift();
+      chats.set(code, messages);
+      io.to([code + "0", code + "1"]).emit("chat:message", message);
+      reply(null);
     });
     for (const event of [
       "move",
