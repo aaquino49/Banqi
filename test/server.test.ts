@@ -36,12 +36,14 @@ test("private room, turn validation, restart, rematch and archive", async () => 
       extra = client();
     host.emit("room:join", { code, seatToken });
     expect((await receive(host)).waiting).toBe(true);
+    extra.emit("room:join", { code });
+    expect((await receive(extra, "game:error")).code).toBe("JOIN_REQUIRED");
     const joined = receive(guest, "room:joined"),
       started = receive(host);
-    guest.emit("room:join", { code });
+    guest.emit("room:join", { code, claimToken: "1".repeat(32) });
     const guestToken = (await joined).seatToken;
     expect((await started).legal).toHaveLength(32);
-    extra.emit("room:join", { code });
+    extra.emit("room:join", { code, claimToken: "2".repeat(32) });
     expect((await receive(extra, "game:error")).code).toBe("ROOM_FULL");
     const chat = (c: Socket, text: unknown) =>
       c.timeout(2500).emitWithAck("chat:send", text);
@@ -76,7 +78,8 @@ test("private room, turn validation, restart, rematch and archive", async () => 
       ]),
     );
     const secondGuest = client();
-    secondGuest.emit("room:join", { code: otherRoom.code });
+    const claim = { code: otherRoom.code, claimToken: "3".repeat(32) };
+    secondGuest.emit("room:join", claim);
     await receive(secondGuest);
     const leaked: unknown[] = [];
     extra.on("chat:message", (message) => leaked.push(message));
@@ -126,6 +129,43 @@ test("private room, turn validation, restart, rematch and archive", async () => 
     const secondState = await receive(secondGuest);
     expect(secondState.board[0]).toEqual({ faceUp: false });
     expect(secondState.board[1].faceUp).toBe(true);
+    expect(secondState.reopenVersion).toBeNull();
+    const disconnected = receive(extra);
+    secondGuest.close();
+    const { reopenVersion } = await disconnected;
+    expect(reopenVersion).toEqual(expect.any(Number));
+    const replacement = client();
+    const newClaim = { code: otherRoom.code, claimToken: "4".repeat(32) };
+    replacement.emit("room:join", newClaim);
+    expect((await receive(replacement, "game:error")).code).toBe(
+      "GUEST_OFFLINE",
+    );
+    const retry = client();
+    retry.emit("room:join", claim);
+    expect((await receive(retry)).seat).toBe(1);
+    extra.emit("game:reopen", { round: 1, version: reopenVersion });
+    expect((await receive(extra, "game:error")).code).toBe("CANNOT_REOPEN");
+    await chat(retry, "Private");
+    const offlineAgain = receive(extra);
+    retry.close();
+    const version = (await offlineAgain).reopenVersion;
+    extra.emit("game:reopen", { round: 1, version });
+    expect(await receive(extra)).toMatchObject({ waiting: true, legal: [] });
+    replacement.emit("room:join", newClaim);
+    expect((await receive(replacement, "room:joined")).messages).toEqual([]);
+    const revoked = client();
+    revoked.emit("room:join", {
+      code: otherRoom.code,
+      seatToken: claim.claimToken,
+    });
+    expect((await receive(revoked, "game:error")).code).toBe("INVALID_TOKEN");
+    replacement.emit("game:move", { ...flip, turnIndex: 1 });
+    expect((await receive(extra)).turnIndex).toBe(2);
+    const played = receive(extra);
+    replacement.close();
+    expect((await played).reopenVersion).toBeNull();
+    revoked.emit("room:join", claim);
+    expect((await receive(revoked, "game:error")).code).toBe("ROOM_FULL");
     expect(state.board[1]).toEqual({ faceUp: false });
     guest.emit("game:move", flip);
     expect((await receive(guest, "game:error")).code).toBe("STALE_TURN");

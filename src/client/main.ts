@@ -113,28 +113,84 @@ if (!code) {
 function play() {
   document.body.classList.add("playing");
   el("game").hidden = false;
-  const socket = io();
+  const socket = io({ autoConnect: false });
+  const seatKey = "seat:" + code;
+  const pendingKey = "pending:" + code;
   let view: View | undefined,
     selected = -1,
     english = localStorage.getItem("english") !== "false";
   setupChat(socket, code);
   document.title = code + " · Banqi";
   const chars = { red: "帥仕相俥傌炮兵", black: "將士象車馬砲卒" };
-  socket.on("connect", () =>
-    socket.emit("room:join", {
-      code,
-      seatToken: localStorage.getItem("seat:" + code),
-    }),
-  );
+  function invite(message: string, label = "Join game") {
+    el("game").classList.add("invitation");
+    el("notice").textContent = "Room " + code;
+    el("actions").replaceChildren();
+    el("actions").inert = false;
+    const hint = document.createElement("p");
+    hint.textContent = message;
+    el("actions").append(hint);
+    act(
+      label,
+      () => {
+        try {
+          if (
+            !localStorage.getItem(seatKey) &&
+            !localStorage.getItem(pendingKey)
+          ) {
+            const bytes = crypto.getRandomValues(new Uint8Array(16));
+            localStorage.setItem(
+              pendingKey,
+              Array.from(bytes, (n) => n.toString(16).padStart(2, "0")).join(
+                "",
+              ),
+            );
+          }
+          el("actions").replaceChildren();
+          el("notice").textContent = "Joining…";
+          socket.connect();
+        } catch {
+          hint.textContent =
+            "Allow browser storage to save your seat, then try again.";
+        }
+      },
+      true,
+    );
+  }
+  socket.on("connect", () => {
+    const seatToken = localStorage.getItem(seatKey);
+    socket.emit(
+      "room:join",
+      seatToken
+        ? { code, seatToken }
+        : { code, claimToken: localStorage.getItem(pendingKey) },
+    );
+  });
   socket.on("room:joined", ({ seatToken }) => {
-    localStorage.setItem("seat:" + code, seatToken);
+    localStorage.setItem(seatKey, seatToken);
+    localStorage.removeItem(pendingKey);
     localStorage.setItem("last", code);
+    el("game").classList.remove("invitation");
   });
   socket.on("game:error", ({ message }) => {
     const msg = message.replaceAll("_", " ").toLowerCase();
-    if (!view)
-      el("notice").textContent = msg + ". Return home to start another game.";
-    else toast(msg);
+    if (view && message !== "INVALID_TOKEN") return toast(msg);
+    socket.disconnect();
+    if (message === "INVALID_TOKEN") {
+      localStorage.removeItem(seatKey);
+      location.reload();
+      return;
+    }
+    const reasons: Record<string, string> = {
+      GUEST_OFFLINE:
+        "The guest seat is reserved but offline. Use the browser you joined with, or ask the host to select Reopen seat, then try again.",
+      ROOM_FULL:
+        "Both seats are reserved, even if a player is offline. Return in the browser you joined with or ask the host for a new room.",
+      ROOM_NOT_FOUND:
+        "This room could not be found. Check the code or ask for a new invitation.",
+      STORAGE_ERROR: "The server could not load this room. Please try again.",
+    };
+    invite(reasons[message] ?? msg, "Try again");
   });
   function offline() {
     el("notice").textContent = "Connection lost · Reconnecting…";
@@ -144,6 +200,11 @@ function play() {
   socket.on("disconnect", offline);
   socket.on("connect_error", offline);
   socket.on("restarting", offline);
+  if (localStorage.getItem(seatKey)) socket.connect();
+  else
+    invite(
+      "Join in the browser you plan to play in. Your seat will be saved here.",
+    );
   socket.on("game:state", (v: View) => {
     const changed = view?.turnIndex !== v.turnIndex || view.round !== v.round;
     if (view) {
@@ -354,6 +415,24 @@ function play() {
           true,
         );
     } else {
+      if (v.reopenVersion != null) {
+        act(
+          "Reopen seat",
+          () => {
+            panel(
+              "Reopen guest seat?",
+              '<p>The offline guest hasn’t played yet. This releases their seat and clears the room chat. The same invite link will work again.</p><div class="confirm"><button id="cancel">Cancel</button><button class="primary" id="reopen">Reopen seat</button></div>',
+            );
+            el("cancel").onclick = () => dialog.close();
+            el("reopen").onclick = () => {
+              dialog.close();
+              if (view === v) emit("reopen", { version: v.reopenVersion });
+              else toast("The room changed. Check the guest status.");
+            };
+          },
+          true,
+        );
+      }
       if (mine && v.chain !== null)
         act("End turn", () => emit("move", { move: { type: "end" } }), true);
       if (v.offer === other) {

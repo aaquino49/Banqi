@@ -73,6 +73,13 @@ export function setupChat(socket: Socket, code: string) {
     data.messages?.forEach(append);
   });
   socket.on("game:state", (view: View) => {
+    if (view.waiting) {
+      panel.hidePopover();
+      log.replaceChildren();
+      input.value = "";
+      latest = 0;
+      unread.hidden = true;
+    }
     toggle.hidden = view.waiting;
     ready = !view.waiting;
     connected = view.connected;

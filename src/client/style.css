@@ -902,3 +902,19 @@ dialog::backdrop {
     font-size: 20px;
   }
 }
+#game.invitation {
+  width: min(92%, 440px);
+  min-width: 0;
+  padding: 28px;
+  text-align: center;
+}
+.invitation #board,
+.invitation #tray {
+  display: none;
+}
+.invitation #actions p {
+  margin: 0 0 12px;
+}
+.invitation #actions button {
+  width: 100%;
+}

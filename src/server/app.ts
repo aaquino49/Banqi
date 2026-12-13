@@ -61,6 +61,14 @@ export async function createApp(db: DB) {
   }
   const present = (code: string, s: Seat) =>
     !!io.sockets.adapter.rooms.get(code + s)?.size;
+  // The host opens round one with a flip. From move two onward the guest
+  // has played and must keep their seat even when offline.
+  const canReopen = (r: Room) =>
+    !!r.tokens[1] &&
+    !present(r.code, 1) &&
+    r.round === 1 &&
+    !r.game.result &&
+    r.game.log.length <= 1;
   function send(r: Room) {
     for (const s of [0, 1] as const) {
       const waiting = !r.tokens[1];
@@ -68,6 +76,7 @@ export async function createApp(db: DB) {
       io.to(r.code + s).emit("game:state", {
         ...view,
         waiting,
+        reopenVersion: s === 0 && canReopen(r) ? r.version : null,
         round: r.round,
         connected: present(r.code, other(s)),
         legal: waiting ? [] : view.legal,
@@ -229,15 +238,20 @@ export async function createApp(db: DB) {
           if (!r) return fail("ROOM_NOT_FOUND");
           const key = data.seatToken;
           let raw = key;
-          if (key) {
+          if (key != null) {
             const index =
               typeof key === "string" ? r.tokens.indexOf(hash(key)) : -1;
             if (index < 0) return fail("INVALID_TOKEN");
             seat = index as Seat;
           } else {
-            if (r.tokens[1]) return fail("ROOM_FULL");
+            // Only an explicit join may reserve a seat. Retrying the same
+            // claim after a lost response must recover that reservation.
+            raw = data.claimToken;
+            if (typeof raw !== "string" || !/^[a-f0-9]{32}$/.test(raw))
+              return fail("JOIN_REQUIRED");
+            if (r.tokens[1] && r.tokens[1] !== hash(raw))
+              return fail(canReopen(r) ? "GUEST_OFFLINE" : "ROOM_FULL");
             seat = 1;
-            raw = token();
             r.tokens[1] = hash(raw);
           }
           if (!socket.connected) return;
@@ -288,6 +302,7 @@ export async function createApp(db: DB) {
       "offerDraw",
       "respondDraw",
       "rematch",
+      "reopen",
     ]) {
       socket.on("game:" + event, async (data) => {
         if (!code) return fail("JOIN_FIRST");
@@ -297,6 +312,16 @@ export async function createApp(db: DB) {
             if (!r || !r.tokens[1]) return fail("WAITING");
             const g = r.game;
             if (data?.round !== r.round) return fail("STALE_GAME");
+            if (event === "reopen") {
+              if (seat !== 0 || data.version !== r.version || !canReopen(r))
+                return fail("CANNOT_REOPEN");
+              r.tokens[1] = null;
+              delete g.offer;
+              await save(r);
+              chats.delete(code);
+              send(r);
+              return;
+            }
             if (event === "rematch") {
               if (!g.result || g.again.includes(seat))
                 return fail("INVALID_REMATCH");
@@ -346,6 +371,7 @@ export async function createApp(db: DB) {
 }
 export type View = ReturnType<typeof publicView> & {
   waiting: boolean;
+  reopenVersion: number | null;
   connected: boolean;
   round: number;
 };

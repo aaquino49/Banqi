@@ -26,7 +26,8 @@ The creator flips first. On your turn, flip any hidden piece or select one of yo
 - Default rooms use untimed turns, no chains, a draw after 50 consecutive quiet turns, and a draw on the third occurrence of a position with the same side to move.
 - With chains enabled, you can capture again with the same piece or end your turn. The optional strict repetition setting blocks any move creating a third occurrence, regardless of which player is chasing.
 - Both players must request a rematch. The loser opens next. After a draw, the opening player alternates.
-- Share the invite privately. The first new browser to join takes the second seat. Return with the same browser profile and site address. Clearing site storage loses your seat.
+- Share the invite privately. Opening the link previews the invitation. Choose **Join game** in the browser you plan to play in. Return with the same browser profile and site address. Clearing site storage loses your seat.
+- If the wrong browser claimed the guest seat, close the game there. Before the guest's first move the host can choose **Reopen seat** once the guest is offline. This clears room chat, keeps the host's opening flip, and lets the guest join using the original link. After the guest plays, their seat stays reserved even when offline.
 
 ## Test
 
