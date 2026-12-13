@@ -1,5 +1,5 @@
 {
-  "build": { "buildCommand": "npm ci --include=dev && npm run build" },
+  "build": { "buildCommand": "npm run build" },
   "deploy": {
     "startCommand": "npm start",
     "healthcheckPath": "/health",
